@@ -72,6 +72,8 @@ namespace MarketBoardPlugin.GUI
 
     private float progressPosition;
 
+    private float medianPrice;
+
     private string searchString = string.Empty;
     private string lastSearchString = string.Empty;
 
@@ -612,20 +614,23 @@ namespace MarketBoardPlugin.GUI
             this.titleFontHandle.Push();
             int usedTile = this.plugin.Config.RecentHistoryDisabled ? 1 : 2;
             var tableHeight = (ImGui.GetContentRegionAvail().Y / usedTile) - (ImGui.GetTextLineHeightWithSpacing() * 2);
-            ImGui.Text("Current listings (Includes 5%% GST)");
+            ImGui.Text($"Current listings{(this.plugin.Config.NoGilSalesTax ? string.Empty : " (Includes 5%% GST)")} Average Price: {this.marketData?.AveragePrice} Median Price: {this.medianPrice}");
             this.titleFontHandle.Pop();
 
             ImGui.BeginChild("currentListings", new Vector2(0.0f, tableHeight));
-            ImGui.Columns(5, "currentListingsColumns");
+            ImGui.Columns(6, "currentListingsColumns");
 
             if (!this.hasListingsHQColumnWidthBeenSet)
             {
               ImGui.SetColumnWidth(0, ImGui.GetTextLineHeightWithSpacing() * 1.5f);
+              ImGui.SetColumnWidth(1, ImGui.GetTextLineHeightWithSpacing() * 2.25f);
               this.hasListingsHQColumnWidthBeenSet = true;
             }
 
             ImGui.Separator();
             ImGui.Text("HQ");
+            ImGui.NextColumn();
+            ImGui.Text("Diff %%");
             ImGui.NextColumn();
             ImGui.Text("Price");
             ImGui.NextColumn();
@@ -654,9 +659,23 @@ namespace MarketBoardPlugin.GUI
                 }
 
                 ImGui.NextColumn();
+                if (listing.Hq)
+                {
+                  var recentSalePrices = this.marketData?.RecentHistory.Where(i => i.Hq == true && i.Timestamp > DateTimeOffset.UtcNow.AddDays(-7).ToUnixTimeSeconds()).Select(i => i.PricePerUnit).ToList()!;
+                  this.medianPrice = Utilities.Median(recentSalePrices);
+                  ImGui.Text($"{(listing.PricePerUnit / this.medianPrice) - 1.0d:P0}");
+                }
+                else
+                {
+                  var recentSalePrices = this.marketData?.RecentHistory.Where(i => i.Hq == false && i.Timestamp > DateTimeOffset.UtcNow.AddDays(-7).ToUnixTimeSeconds()).Select(i => i.PricePerUnit).ToList()!;
+                  this.medianPrice = Utilities.Median(recentSalePrices);
+                  ImGui.Text($"{(listing.PricePerUnit / this.medianPrice) - 1.0d:P0}");
+                }
+
+                ImGui.NextColumn();
                 double pricePerUnit = this.plugin.Config.NoGilSalesTax
-                  ? listing.PricePerUnit
-                  : listing.PricePerUnit + (listing.Tax / listing.Quantity);
+                    ? listing.PricePerUnit
+                    : listing.PricePerUnit + (listing.Tax / listing.Quantity);
                 if (this.plugin.Config.PriceIconShown)
                 {
                   ImGui.Text(pricePerUnit.ToString("C", this.plugin.NumberFormatInfo));

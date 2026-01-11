@@ -5,6 +5,7 @@
 namespace MarketBoardPlugin.Helpers
 {
   using System;
+  using System.Collections.Generic;
   using System.Diagnostics;
   using System.Runtime.CompilerServices;
   using Dalamud.Bindings.ImGui;
@@ -42,6 +43,21 @@ namespace MarketBoardPlugin.Helpers
     internal static void OpenBrowser(string url)
     {
       Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+    }
+
+    internal static float Median(List<long> numbers)
+    {
+      numbers.Sort();
+
+      var medianIndex = numbers.Count / 2;
+      if (numbers.Count % 2 != 0)
+      {
+        return numbers[medianIndex];
+      }
+      else
+      {
+        return (numbers[medianIndex - 1] + numbers[medianIndex]) / 2;
+      }
     }
   }
 }
